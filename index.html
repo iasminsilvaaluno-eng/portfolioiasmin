@@ -214,11 +214,13 @@ body{font-family:'Bricolage Grotesque',system-ui,sans-serif}
   box-shadow:0 8px 24px rgba(26,26,29,.05);
   transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
 }
-.jeito-card:hover{
+.jeito-card:hover,.jeito-card.is-active{
   transform:translateY(-4px);
-  box-shadow:0 16px 36px rgba(163,22,33,.12);
-  border-color:rgba(163,22,33,.4);
+  box-shadow:0 16px 36px rgba(163,22,33,.16);
+  border-color:rgba(163,22,33,.55);
+  background:#FFFFFF;
 }
+.jeito-card.is-active .jeito-icon{transform:scale(1.1) rotate(-4deg)}
 .jeito-icon{
   width:3.75rem;
   height:3.75rem;
@@ -594,7 +596,8 @@ body{font-family:'Bricolage Grotesque',system-ui,sans-serif}
     </div>
 
     <div class="flex flex-col items-center gap-6">
-      <nav aria-label="Rodapé" class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-[#D4D2CD]">
+      <nav aria-label="Rodapé" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold text-[#D4D2CD]">
+        <span class="text-[#F2A0A5] font-bold">Navegação:</span>
         <a href="#projetos" class="hover:text-[#F2A0A5] transition">Projetos</a>
         <a href="#planos" class="hover:text-[#F2A0A5] transition">Planos</a>
         <a href="#jeito" class="hover:text-[#F2A0A5] transition">Jeito de trabalhar</a>
@@ -934,15 +937,67 @@ $$('.rv').forEach(el=>reduce?el.classList.add('in'):io.observe(el));
   cards.forEach(c => jo.observe(c));
 })();
 
-// Seção #planos: destaca o plano ativo no mesmo visual limpo
+// Seção #planos: destaca conforme você desce a página (e também ao passar o mouse/clicar)
 (function(){
   const rows = $$('#planos .plan-row');
+  if (!rows.length) return;
   const setActive = rowEl => rows.forEach(r => r.classList.toggle('is-active', r === rowEl));
+  let manualLock = false, lockTimer = null;
+  const lockBriefly = () => {
+    manualLock = true;
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(() => manualLock = false, 900);
+  };
   rows.forEach(r => {
-    r.addEventListener('mouseenter', () => setActive(r));
-    r.addEventListener('focus', () => setActive(r));
-    r.addEventListener('click', () => setActive(r));
+    r.addEventListener('mouseenter', () => { lockBriefly(); setActive(r); });
+    r.addEventListener('focus', () => { lockBriefly(); setActive(r); });
+    r.addEventListener('click', () => { lockBriefly(); setActive(r); });
   });
+  const onScroll = () => {
+    if (manualLock) return;
+    const mid = innerHeight * 0.45;
+    let best = null, bestDist = Infinity;
+    rows.forEach(r => {
+      const rect = r.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) return;
+      const dist = Math.abs((rect.top + rect.bottom) / 2 - mid);
+      if (dist < bestDist) { bestDist = dist; best = r; }
+    });
+    if (best) setActive(best);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+
+// Seção #jeito: destaca cada bloco conforme você desce a página (além de hover/clique)
+(function(){
+  const cards = $$('#jeito .jeito-card');
+  if (!cards.length) return;
+  const setActive = cardEl => cards.forEach(c => c.classList.toggle('is-active', c === cardEl));
+  let manualLock = false, lockTimer = null;
+  const lockBriefly = () => {
+    manualLock = true;
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(() => manualLock = false, 900);
+  };
+  cards.forEach(c => {
+    c.addEventListener('mouseenter', () => { lockBriefly(); setActive(c); });
+    c.addEventListener('click', () => { lockBriefly(); setActive(c); });
+  });
+  const onScroll = () => {
+    if (manualLock) return;
+    const mid = innerHeight * 0.48;
+    let best = null, bestDist = Infinity;
+    cards.forEach(c => {
+      const rect = c.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) return;
+      const dist = Math.abs((rect.top + rect.bottom) / 2 - mid);
+      if (dist < bestDist) { bestDist = dist; best = c; }
+    });
+    if (best) setActive(best);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 })();
 
 // Linha do tempo #processo
